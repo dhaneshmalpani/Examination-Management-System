@@ -1,3 +1,6 @@
+import os, tempfile
+os.environ.setdefault("DATABASE_URI", "sqlite:///" + os.path.join(tempfile.gettempdir(), "emp_test_isolated.db"))
+
 import unittest
 from app import app, db
 from models import User, Course, Examination, RubricCriterion, ExamExaminer
@@ -6,7 +9,6 @@ from werkzeug.security import generate_password_hash
 class TestAdminOperations(unittest.TestCase):
     def setUp(self):
         app.config["TESTING"] = True
-        app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///:memory:"
         self.client = app.test_client()
 
         with app.app_context():
@@ -177,6 +179,12 @@ class TestAdminOperations(unittest.TestCase):
         }, follow_redirects=True)
         self.assertEqual(assign_resp.status_code, 200)
         self.assertIn(b"Examiner assignments updated", assign_resp.data)
+
+    def test_admin_can_view_all_slots(self):
+        """Admin can view the master list of all examination slots across all exams."""
+        resp = self.client.get("/admin/slots", follow_redirects=True)
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn(b"All Examination Slots", resp.data)
 
 
 if __name__ == "__main__":

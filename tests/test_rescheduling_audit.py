@@ -3,6 +3,8 @@ from datetime import date, timedelta
 
 from werkzeug.security import generate_password_hash
 
+import os, tempfile
+os.environ.setdefault("DATABASE_URI", "sqlite:///" + os.path.join(tempfile.gettempdir(), "emp_test_isolated.db"))
 from app import app, db
 from models import (
     AuditLog,

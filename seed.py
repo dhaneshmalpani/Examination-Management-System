@@ -1,3 +1,4 @@
+from datetime import date, timedelta
 from app import app, db
 from models import (
     AuditLog,
@@ -12,6 +13,14 @@ from models import (
 from werkzeug.security import generate_password_hash
 
 with app.app_context():
+    today = date.today()
+    cr_start = (today - timedelta(days=15)).strftime("%Y-%m-%d")
+    cr_end = (today + timedelta(days=30)).strftime("%Y-%m-%d")
+    bk_start = (today - timedelta(days=10)).strftime("%Y-%m-%d")
+    bk_end = (today + timedelta(days=30)).strftime("%Y-%m-%d")
+    s_date1 = (today + timedelta(days=1)).strftime("%Y-%m-%d")
+    s_date2 = (today + timedelta(days=2)).strftime("%Y-%m-%d")
+    s_date3 = (today + timedelta(days=3)).strftime("%Y-%m-%d")
     db.create_all()
 
     ex1 = User.query.filter_by(email="examiner1@iitm.ac.in").first()
@@ -102,10 +111,10 @@ with app.app_context():
             exam_type="Viva",
             duration_minutes=20,
             max_marks=100.0,
-            slot_creation_start="2026-10-01",
-            slot_creation_end="2026-11-20",
-            slot_booking_start="2026-10-15",
-            slot_booking_end="2026-11-25",
+            slot_creation_start=cr_start,
+            slot_creation_end=cr_end,
+            slot_booking_start=bk_start,
+            slot_booking_end=bk_end,
             status="Booking Open",
             slot_creation_open=True,
             slot_booking_open=True,
@@ -126,7 +135,7 @@ with app.app_context():
         slot1 = ExaminationSlot(
             examination_id=exam.id,
             examiner_id=ex1.id,
-            slot_date="2026-11-16",
+            slot_date=s_date1,
             start_time="10:00",
             end_time="11:00",
             max_capacity=2,
@@ -136,7 +145,7 @@ with app.app_context():
         slot2 = ExaminationSlot(
             examination_id=exam.id,
             examiner_id=ex1.id,
-            slot_date="2026-11-16",
+            slot_date=s_date2,
             start_time="11:30",
             end_time="12:30",
             max_capacity=2,
@@ -146,7 +155,7 @@ with app.app_context():
         slot3 = ExaminationSlot(
             examination_id=exam.id,
             examiner_id=ex2.id,
-            slot_date="2026-11-17",
+            slot_date=s_date3,
             start_time="14:00",
             end_time="15:00",
             max_capacity=3,

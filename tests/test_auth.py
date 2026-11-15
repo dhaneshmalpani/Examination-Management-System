@@ -1,3 +1,6 @@
+import os, tempfile
+os.environ.setdefault("DATABASE_URI", "sqlite:///" + os.path.join(tempfile.gettempdir(), "emp_test_isolated.db"))
+
 import unittest
 from app import app, db
 from models import User
@@ -6,7 +9,6 @@ from werkzeug.security import generate_password_hash
 class TestExaminationPortalAuth(unittest.TestCase):
     def setUp(self):
         app.config["TESTING"] = True
-        app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///:memory:"
         self.client = app.test_client()
 
         with app.app_context():
@@ -105,6 +107,21 @@ class TestExaminationPortalAuth(unittest.TestCase):
         # Unauthenticated user visiting admin dashboard redirects to login
         resp = self.client.get("/admin/dashboard", follow_redirects=True)
         self.assertIn(b"Admin privileges required", resp.data)
+
+    def test_admin_cannot_self_register(self):
+        """Public users cannot register as Admin or any unauthorized role."""
+        resp = self.client.post("/register", data={
+            "full_name": "Hacker Admin",
+            "email": "hacker@emp.iitm.ac.in",
+            "password": "Password123",
+            "role": "admin",
+            "department": "Security",
+        }, follow_redirects=True)
+        self.assertIn(b"Invalid registration role", resp.data)
+
+        with app.app_context():
+            user = User.query.filter_by(email="hacker@emp.iitm.ac.in").first()
+            self.assertIsNone(user)
 
 
 if __name__ == "__main__":

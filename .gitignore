@@ -8,6 +8,7 @@ __pycache__/
 # Local database and secrets
 instance/
 .env
+*.zip
 
 # IDE and OS
 .DS_Store

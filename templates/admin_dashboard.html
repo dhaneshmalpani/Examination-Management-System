@@ -48,10 +48,12 @@
         </a>
     </div>
     <div class="col-6 col-md-4 col-lg-2">
-        <div class="card p-3 shadow-sm border text-center h-100">
-            <h3 class="fw-bold text-warning mb-0">{{ metrics.slots }}</h3>
-            <small class="text-muted text-uppercase fw-semibold">Total Slots</small>
-        </div>
+        <a href="{{ url_for('admin_slots') }}" class="text-decoration-none">
+            <div class="card p-3 shadow-sm border text-center h-100">
+                <h3 class="fw-bold text-warning mb-0">{{ metrics.slots }}</h3>
+                <small class="text-muted text-uppercase fw-semibold">Total Slots</small>
+            </div>
+        </a>
     </div>
     <div class="col-6 col-md-4 col-lg-2">
         <a href="{{ url_for('admin_bookings') }}" class="text-decoration-none">

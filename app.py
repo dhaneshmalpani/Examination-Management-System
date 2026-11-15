@@ -2,13 +2,6 @@ import os
 import sys
 from datetime import datetime
 
-try:
-    import flask
-except ImportError:
-    venv_py = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".venv", "bin", "python3")
-    if os.path.exists(venv_py) and sys.executable != venv_py:
-        os.execv(venv_py, [venv_py] + sys.argv)
-
 from flask import Flask, flash, redirect, render_template, request, session, url_for
 from sqlalchemy.exc import IntegrityError
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -36,18 +29,23 @@ os.makedirs(os.path.join(app.root_path, "instance"), exist_ok=True)
 db.init_app(app)
 
 
+def get_current_user():
+    if "user_id" not in session:
+        return None
+    user = db.session.get(User, session["user_id"])
+    if not user or not user.is_active:
+        session.clear()
+        return None
+    if user.role == "examiner" and not user.approved:
+        session.clear()
+        return None
+    return user
+
+
 @app.context_processor
 def inject_user():
-    if "user_id" in session:
-        user = db.session.get(User, session["user_id"])
-        if not user or not user.is_active:
-            session.clear()
-            return dict(current_user=None)
-        if user.role == "examiner" and not user.approved:
-            session.clear()
-            return dict(current_user=None)
-        return dict(current_user=user)
-    return dict(current_user=None)
+    user = get_current_user()
+    return dict(current_user=user)
 
 
 
@@ -111,6 +109,10 @@ def register():
         department = request.form.get("department", "").strip()
         roll_number = request.form.get("roll_number", "").strip().upper()
         contact    = request.form.get("contact_details", "").strip()
+
+        if role not in ("student", "examiner"):
+            flash("Invalid registration role. Only students and examiners can register.", "danger")
+            return render_template("register.html")
 
         if not full_name or not email or not password or not department:
             flash("Please fill in all required fields.", "danger")
@@ -220,7 +222,8 @@ def profile():
 
 @app.route("/admin/dashboard")
 def admin_dashboard():
-    if "user_id" not in session or session.get("role") != "admin":
+    user = get_current_user()
+    if not user or user.role != "admin":
         flash("Access denied. Admin privileges required.", "danger")
         return redirect(url_for("login"))
 
@@ -467,6 +470,34 @@ def admin_delete_examination(exam_id):
     db.session.commit()
     flash("Examination removed.", "info")
     return redirect(url_for("admin_examinations"))
+
+
+@app.route("/admin/slots")
+def admin_slots():
+    user = get_current_user()
+    if not user or user.role != "admin":
+        flash("Admin privileges required.", "danger")
+        return redirect(url_for("login"))
+
+    exam_id = request.args.get("exam_id", "").strip()
+    status_filter = request.args.get("status", "").strip()
+
+    query = ExaminationSlot.query.join(Examination)
+    if exam_id.isdigit():
+        query = query.filter(ExaminationSlot.examination_id == int(exam_id))
+    if status_filter in ("Available", "Full", "Cancelled", "Completed"):
+        query = query.filter(ExaminationSlot.status == status_filter)
+
+    slots = query.order_by(ExaminationSlot.slot_date.desc(), ExaminationSlot.start_time.asc()).all()
+    exams = Examination.query.order_by(Examination.exam_name.asc()).all()
+
+    return render_template(
+        "admin_slots.html",
+        slots=slots,
+        exams=exams,
+        selected_exam=exam_id,
+        selected_status=status_filter,
+    )
 
 
 @app.route("/admin/examinations/toggle_slot_creation/<int:exam_id>")
@@ -934,7 +965,8 @@ def admin_audit_logs():
 
 @app.route("/examiner/dashboard")
 def examiner_dashboard():
-    if "user_id" not in session or session.get("role") != "examiner":
+    user = get_current_user()
+    if not user or user.role != "examiner":
         flash("Access denied. Examiner privileges required.", "danger")
         return redirect(url_for("login"))
 
@@ -985,7 +1017,8 @@ def examiner_dashboard():
 
 @app.route("/examiner/exams/<int:exam_id>/slots/add", methods=["GET", "POST"])
 def examiner_add_slot(exam_id):
-    if "user_id" not in session or session.get("role") != "examiner":
+    user = get_current_user()
+    if not user or user.role != "examiner":
         flash("Access denied. Examiner privileges required.", "danger")
         return redirect(url_for("login"))
 
@@ -1046,7 +1079,8 @@ def examiner_add_slot(exam_id):
 
 @app.route("/examiner/slots/edit/<int:slot_id>", methods=["GET", "POST"])
 def examiner_edit_slot(slot_id):
-    if "user_id" not in session or session.get("role") != "examiner":
+    user = get_current_user()
+    if not user or user.role != "examiner":
         flash("Access denied. Examiner privileges required.", "danger")
         return redirect(url_for("login"))
 
@@ -1099,7 +1133,8 @@ def examiner_edit_slot(slot_id):
 
 @app.route("/examiner/slots/delete/<int:slot_id>", methods=["POST"])
 def examiner_delete_slot(slot_id):
-    if "user_id" not in session or session.get("role") != "examiner":
+    user = get_current_user()
+    if not user or user.role != "examiner":
         flash("Access denied. Examiner privileges required.", "danger")
         return redirect(url_for("login"))
 
@@ -1123,7 +1158,8 @@ def examiner_delete_slot(slot_id):
 
 @app.route("/examiner/slots/<int:slot_id>/students")
 def examiner_slot_students(slot_id):
-    if "user_id" not in session or session.get("role") != "examiner":
+    user = get_current_user()
+    if not user or user.role != "examiner":
         flash("Access denied. Examiner privileges required.", "danger")
         return redirect(url_for("login"))
 
@@ -1140,7 +1176,8 @@ def examiner_slot_students(slot_id):
 
 @app.route("/examiner/evaluate/<int:booking_id>", methods=["GET", "POST"])
 def examiner_evaluate_booking(booking_id):
-    if "user_id" not in session or session.get("role") != "examiner":
+    user = get_current_user()
+    if not user or user.role != "examiner":
         flash("Access denied. Examiner privileges required.", "danger")
         return redirect(url_for("login"))
 
@@ -1476,7 +1513,12 @@ def student_book_slot(slot_id):
         flash("Student slot booking is currently closed for this examination.", "warning")
         return redirect(url_for("student_exam_slots", exam_id=exam.id))
 
-    if Booking.query.filter_by(student_id=student_id, examination_id=exam.id, status="Booked").first():
+    existing_booking = Booking.query.filter(
+        Booking.student_id == student_id,
+        Booking.examination_id == exam.id,
+        Booking.status.in_(["Booked", "Completed"]),
+    ).first()
+    if existing_booking:
         flash("You already have an active booking for this examination.", "warning")
         return redirect(url_for("student_exam_slots", exam_id=exam.id))
 
