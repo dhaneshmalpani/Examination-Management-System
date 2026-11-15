@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Bookings & Rescheduling{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="h4 fw-bold mb-1">Student Bookings &amp; Rescheduling</h2>
+        <p class="text-muted small mb-0">Oversee all student exam bookings, reschedule slots, and reassign examiners</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('admin_audit_logs') }}" class="btn btn-sm btn-outline-dark">View Audit Logs &rarr;</a>
+        <a href="{{ url_for('admin_dashboard') }}" class="btn btn-sm btn-outline-secondary">&larr; Dashboard</a>
+    </div>
+</div>
+
+<div class="card shadow-sm border p-3 bg-white mb-4">
+    <form method="GET" action="{{ url_for('admin_bookings') }}" class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label small fw-semibold">Search Student or Exam</label>
+            <input type="text" name="q" class="form-control form-control-sm" placeholder="Student name, roll number, or exam..." value="{{ q }}">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Filter by Examination</label>
+            <select name="exam_id" class="form-select form-select-sm">
+                <option value="">All Examinations</option>
+                {% for e in exams %}
+                    <option value="{{ e.id }}" {% if selected_exam == e.id|string %}selected{% endif %}>
+                        {{ e.course.course_code }}: {{ e.exam_name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Status</label>
+            <select name="status" class="form-select form-select-sm">
+                <option value="">All Statuses</option>
+                <option value="Booked" {% if selected_status == 'Booked' %}selected{% endif %}>Booked</option>
+                <option value="Cancelled" {% if selected_status == 'Cancelled' %}selected{% endif %}>Cancelled</option>
+                <option value="Completed" {% if selected_status == 'Completed' %}selected{% endif %}>Completed</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-1">
+            <button type="submit" class="btn btn-sm btn-primary w-100">Filter</button>
+            <a href="{{ url_for('admin_bookings') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+        </div>
+    </form>
+</div>
+
+<div class="card shadow-sm border bg-white">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>ID</th>
+                    <th>Student</th>
+                    <th>Examination</th>
+                    <th>Slot Schedule</th>
+                    <th>Examiner</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for b in bookings %}
+                <tr>
+                    <td><code>#{{ b.id }}</code></td>
+                    <td>
+                        <div class="fw-semibold">{{ b.student.full_name }}</div>
+                        <small class="text-muted">{{ b.student.roll_number or 'N/A' }} &bull; {{ b.student.email }}</small>
+                    </td>
+                    <td>
+                        <div class="fw-semibold">{{ b.examination.course.course_code }}</div>
+                        <small class="text-muted">{{ b.examination.exam_name }}</small>
+                    </td>
+                    <td>
+                        <div class="fw-semibold">{{ b.slot.slot_date }}</div>
+                        <small class="text-muted">{{ b.slot.start_time }} - {{ b.slot.end_time }}</small>
+                    </td>
+                    <td>
+                        <div>{{ b.slot.examiner.full_name }}</div>
+                        <a href="{{ url_for('admin_reassign_slot_examiner', slot_id=b.slot_id) }}" class="small text-decoration-none">Reassign &rarr;</a>
+                    </td>
+                    <td>
+                        {% if b.status == 'Booked' %}
+                            <span class="badge bg-success">Booked</span>
+                        {% elif b.status == 'Cancelled' %}
+                            <span class="badge bg-secondary">Cancelled</span>
+                        {% else %}
+                            <span class="badge bg-primary">{{ b.status }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        {% if b.status == 'Booked' and not b.evaluation %}
+                            <a href="{{ url_for('admin_reschedule_booking', booking_id=b.id) }}" class="btn btn-sm btn-outline-primary py-0">Reschedule</a>
+                            <button type="button" class="btn btn-sm btn-outline-danger py-0" data-bs-toggle="modal" data-bs-target="#cancelModal{{ b.id }}">Cancel</button>
+
+                                                        <div class="modal fade" id="cancelModal{{ b.id }}" tabindex="-1">
+                                <div class="modal-dialog">
+                                    <div class="modal-content text-start">
+                                        <form method="POST" action="{{ url_for('admin_cancel_booking', booking_id=b.id) }}">
+                                            <div class="modal-header">
+                                                <h5 class="modal-title h6 fw-bold">Cancel Booking #{{ b.id }}</h5>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <p class="small text-muted mb-3">
+                                                    Are you sure you want to cancel the booking for <strong>{{ b.student.full_name }}</strong> in <strong>{{ b.examination.exam_name }}</strong>? The slot seat capacity will be restored and an audit record created.
+                                                </p>
+                                                <div class="mb-3">
+                                                    <label class="form-label small fw-semibold">Reason for Cancellation</label>
+                                                    <input type="text" name="reason" class="form-control form-control-sm" placeholder="e.g., Student medical emergency, admin adjustment" required>
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+                                                <button type="submit" class="btn btn-sm btn-danger">Confirm Cancellation</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        {% else %}
+                            <span class="text-muted small">&mdash;</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" class="text-center text-muted py-4">No bookings found matching your search.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

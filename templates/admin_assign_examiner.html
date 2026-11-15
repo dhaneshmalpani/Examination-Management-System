@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}Assign Examiners - {{ exam.exam_name }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="card shadow-sm border p-4 bg-white">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h4 class="fw-bold mb-0">Assign Examiners</h4>
+                    <span class="small text-muted">{{ exam.course.course_code }}: {{ exam.exam_name }}</span>
+                </div>
+                <a href="{{ url_for('admin_examinations') }}" class="btn btn-sm btn-outline-secondary">&larr; Back to Exams</a>
+            </div>
+
+            <p class="text-muted small mb-4">
+                Select the approved faculty members who are authorized to create slots and evaluate students for this examination.
+            </p>
+
+            <form method="POST">
+                {% if examiners %}
+                <div class="list-group mb-4">
+                    {% for ex in examiners %}
+                    <label class="list-group-item d-flex gap-3 align-items-center">
+                        <input class="form-check-input flex-shrink-0" type="checkbox" name="examiner_ids" value="{{ ex.id }}"
+                               {% if ex.id in assigned_ids %}checked{% endif %}>
+                        <div>
+                            <strong>{{ ex.full_name }}</strong> &bull; <small class="text-muted">{{ ex.email }}</small>
+                            <div class="small text-muted">{{ ex.department or 'Department' }}</div>
+                        </div>
+                    </label>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="alert alert-warning small">
+                    No approved examiners available. Please approve faculty accounts under <a href="{{ url_for('admin_examiners') }}">Manage Examiners</a> first.
+                </div>
+                {% endif %}
+
+                <div class="d-flex justify-content-between">
+                    <a href="{{ url_for('admin_examinations') }}" class="btn btn-outline-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary" {% if not examiners %}disabled{% endif %}>Save Examiner Assignments</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

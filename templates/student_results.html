@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}Published Examination Results{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="h4 fw-bold mb-1">Published Examination Results</h2>
+        <p class="text-muted small mb-0">View your marks, criterion-wise rubric breakdown, and examiner remarks once published by Admin</p>
+    </div>
+    <div class="d-flex gap-2">
+        {% if single_view %}
+            <a href="{{ url_for('student_results') }}" class="btn btn-sm btn-outline-primary">All Published Results</a>
+        {% endif %}
+        <a href="{{ url_for('student_dashboard') }}" class="btn btn-sm btn-outline-secondary">&larr; Back to Dashboard</a>
+    </div>
+</div>
+
+{% if evaluations %}
+    <div class="row g-4">
+        {% for ev in evaluations %}
+        <div class="col-12">
+            <div class="card shadow-sm border bg-white">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+                    <div>
+                        <h6 class="fw-bold mb-0">{{ ev.examination.course.course_code }} &mdash; {{ ev.examination.exam_name }}</h6>
+                        <small class="text-muted">
+                            {{ ev.examination.exam_type }} &bull; Evaluated by {{ ev.examiner.full_name }}
+                            on {{ ev.evaluated_at.strftime('%Y-%m-%d') if ev.evaluated_at else 'N/A' }}
+                        </small>
+                    </div>
+                    <div class="text-end">
+                        <span class="badge bg-success fs-6 px-3 py-2">
+                            Score: {{ ev.total_marks }} / {{ ev.examination.max_marks }}
+                        </span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    {% if ev.scores %}
+                    <h6 class="small text-uppercase text-muted fw-bold mb-2">Criterion-wise Breakdown</h6>
+                    <div class="table-responsive mb-3">
+                        <table class="table table-sm table-bordered align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Criterion</th>
+                                    <th>Weightage</th>
+                                    <th>Marks Obtained</th>
+                                    <th>Max Marks</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for cs in ev.scores %}
+                                <tr>
+                                    <td class="fw-semibold">{{ cs.criterion.criterion_name }}</td>
+                                    <td>{{ cs.criterion.weightage }}%</td>
+                                    <td class="fw-bold text-primary">{{ cs.marks_obtained }}</td>
+                                    <td>{{ cs.criterion.max_marks }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% endif %}
+
+                    <div class="bg-light rounded p-3 border">
+                        <div class="small text-uppercase text-muted fw-bold mb-1">Examiner Remarks</div>
+                        <p class="mb-0">{{ ev.remarks or 'No additional remarks provided.' }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="card shadow-sm border bg-white p-4 text-center text-muted">
+        No published examination results are available for your account yet. Results become visible only after Admin publishes them.
+    </div>
+{% endif %}
+{% endblock %}

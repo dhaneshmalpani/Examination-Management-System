@@ -9,5 +9,9 @@ __pycache__/
 instance/
 .env
 
-# macOS
+# IDE and OS
 .DS_Store
+.vscode/
+
+# Local notes & study docs
+docs/

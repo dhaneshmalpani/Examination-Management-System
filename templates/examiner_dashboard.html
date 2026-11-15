@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+
+{% block title %}Examiner Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="h4 fw-bold mb-1">Examiner Portal</h2>
+        <p class="text-muted small mb-0">View assigned exams, manage slots, and evaluate students</p>
+    </div>
+    <span class="badge bg-success text-uppercase px-3 py-2">Examiner</span>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card p-3 shadow-sm border text-center">
+            <h3 class="fw-bold text-primary mb-0">{{ stats.assigned_exams_count }}</h3>
+            <small class="text-muted text-uppercase fw-semibold">Assigned Exams</small>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card p-3 shadow-sm border text-center">
+            <h3 class="fw-bold text-info mb-0">{{ stats.created_slots_count }}</h3>
+            <small class="text-muted text-uppercase fw-semibold">Created Slots</small>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card p-3 shadow-sm border text-center">
+            <h3 class="fw-bold text-secondary mb-0">{{ stats.booked_students_count }}</h3>
+            <small class="text-muted text-uppercase fw-semibold">Students Booked</small>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card p-3 shadow-sm border text-center">
+            <h3 class="fw-bold text-warning mb-0">{{ stats.pending_evaluations_count }}</h3>
+            <small class="text-muted text-uppercase fw-semibold">Pending Evaluations</small>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card shadow-sm border p-3 bg-white">
+            <h6 class="fw-bold mb-3">Assigned Examinations</h6>
+            {% if assigned_exams %}
+                <ul class="list-group list-group-flush">
+                    {% for exam in assigned_exams %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <div>
+                            <strong>{{ exam.course.course_code }}: {{ exam.exam_name }}</strong><br>
+                            <small class="text-muted">
+                                {{ exam.exam_type }} &bull; Max Marks: {{ exam.max_marks }} &bull;
+                                Slot Creation: {{ exam.slot_creation_start }} to {{ exam.slot_creation_end }}
+                            </small>
+                        </div>
+                        <div class="text-end">
+                            <span class="badge bg-secondary d-block mb-1">{{ exam.status }}</span>
+                            {% if creation_open_map.get(exam.id) %}
+                                <a href="{{ url_for('examiner_add_slot', exam_id=exam.id) }}" class="btn btn-sm btn-primary py-0">+ Create Slot</a>
+                            {% else %}
+                                <span class="badge bg-light text-muted border">Creation Closed</span>
+                            {% endif %}
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-muted small mb-0">No examinations assigned yet. The Admin will assign exams to you.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card shadow-sm border p-3 bg-white">
+            <h6 class="fw-bold mb-3">My Created Slots</h6>
+            {% if created_slots %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Exam & Date</th>
+                                <th>Seats</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for slot in created_slots %}
+                            <tr>
+                                <td>
+                                    <div class="fw-semibold">{{ slot.examination.exam_name }}</div>
+                                    <small class="text-muted">{{ slot.slot_date }} ({{ slot.start_time }} - {{ slot.end_time }})</small>
+                                </td>
+                                <td>{{ slot.available_seats }} / {{ slot.max_capacity }}</td>
+                                <td>
+                                    {% if slot.status == 'Available' %}
+                                        <span class="badge bg-success">Available</span>
+                                    {% elif slot.status == 'Full' %}
+                                        <span class="badge bg-warning text-dark">Full</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">{{ slot.status }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="{{ url_for('examiner_slot_students', slot_id=slot.id) }}" class="btn btn-sm btn-outline-info text-dark py-0">Students</a>
+                                    {% if slot_editable_map.get(slot.id) %}
+                                        <a href="{{ url_for('examiner_edit_slot', slot_id=slot.id) }}" class="btn btn-sm btn-outline-primary py-0">Edit</a>
+                                        <form method="POST" action="{{ url_for('examiner_delete_slot', slot_id=slot.id) }}" class="d-inline" onsubmit="return confirm('Delete this slot?');">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger py-0">Del</button>
+                                        </form>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="text-muted small mb-0">No slots created yet. Click "+ Create Slot" on an assigned exam to add one.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Examinations{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="h4 fw-bold mb-1">Examinations Management</h2>
+        <p class="text-muted small mb-0">Configure viva/project exams, timeline windows, and examiner allocations</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('admin_dashboard') }}" class="btn btn-sm btn-outline-secondary">&larr; Dashboard</a>
+        <a href="{{ url_for('admin_add_examination') }}" class="btn btn-sm btn-primary">+ Create Examination</a>
+    </div>
+</div>
+
+<form method="GET" action="{{ url_for('admin_examinations') }}" class="mb-4">
+    <div class="input-group">
+        <input type="text" name="q" class="form-control" placeholder="Search by exam name or type..." value="{{ search_query }}">
+        <button class="btn btn-outline-secondary" type="submit">Search</button>
+        {% if search_query %}
+            <a href="{{ url_for('admin_examinations') }}" class="btn btn-outline-danger">Clear</a>
+        {% endif %}
+    </div>
+</form>
+
+<div class="card shadow-sm border bg-white">
+    <div class="card-body p-0">
+        {% if exams %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Course</th>
+                        <th>Exam Details</th>
+                        <th>Timelines (Dates)</th>
+                        <th>Slot Creation</th>
+                        <th>Student Booking</th>
+                        <th>Results</th>
+                        <th>Rubrics & Examiners</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for exam in exams %}
+                    <tr>
+                        <td class="fw-bold">{{ exam.course.course_code }}</td>
+                        <td>
+                            <div class="fw-semibold">{{ exam.exam_name }}</div>
+                            <small class="text-muted">
+                                {{ exam.exam_type }} &bull; {{ exam.duration_minutes }} mins &bull; {{ exam.max_marks }} marks
+                            </small><br>
+                            <span class="badge bg-secondary-subtle text-dark border">{{ exam.status }}</span>
+                        </td>
+                        <td>
+                            <small class="d-block text-muted"><strong>Slots:</strong> {{ exam.slot_creation_start }} to {{ exam.slot_creation_end }}</small>
+                            <small class="d-block text-muted"><strong>Booking:</strong> {{ exam.slot_booking_start }} to {{ exam.slot_booking_end }}</small>
+                        </td>
+                        <td>
+                            {% if exam.slot_creation_open %}
+                                <a href="{{ url_for('admin_toggle_slot_creation', exam_id=exam.id) }}" class="badge bg-success text-decoration-none" title="Click to Close">Open &#10003;</a>
+                            {% else %}
+                                <a href="{{ url_for('admin_toggle_slot_creation', exam_id=exam.id) }}" class="badge bg-danger text-decoration-none" title="Click to Open">Closed &#10007;</a>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if exam.slot_booking_open %}
+                                <a href="{{ url_for('admin_toggle_booking', exam_id=exam.id) }}" class="badge bg-success text-decoration-none" title="Click to Close">Open &#10003;</a>
+                            {% else %}
+                                <a href="{{ url_for('admin_toggle_booking', exam_id=exam.id) }}" class="badge bg-danger text-decoration-none" title="Click to Open">Closed &#10007;</a>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <form method="POST" action="{{ url_for('admin_toggle_results', exam_id=exam.id) }}" class="d-inline">
+                                {% if exam.results_published %}
+                                    <button type="submit" class="btn btn-sm badge bg-success border-0" title="Click to Hide Results">Published &#10003;</button>
+                                {% else %}
+                                    <button type="submit" class="btn btn-sm badge bg-secondary border-0" title="Click to Publish Results">Hidden &#10007;</button>
+                                {% endif %}
+                            </form>
+                        </td>
+                        <td>
+                            <a href="{{ url_for('admin_manage_rubrics', exam_id=exam.id) }}" class="btn btn-sm btn-outline-secondary py-0 d-block mb-1">
+                                Rubrics ({{ exam.rubrics|length }})
+                            </a>
+                            <a href="{{ url_for('admin_assign_examiner', exam_id=exam.id) }}" class="btn btn-sm btn-outline-info text-dark py-0 d-block">
+                                Assigned ({{ exam.assigned_examiners|length }})
+                            </a>
+                        </td>
+                        <td>
+                            <div class="btn-group">
+                                <a href="{{ url_for('admin_edit_examination', exam_id=exam.id) }}" class="btn btn-sm btn-outline-primary py-0">Edit</a>
+                                <form method="POST" action="{{ url_for('admin_delete_examination', exam_id=exam.id) }}" class="d-inline" onsubmit="return confirm('Delete examination {{ exam.exam_name }}?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger py-0">Del</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="p-4 text-center text-muted">
+            No examinations found. Click "+ Create Examination" to configure one.
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

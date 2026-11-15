@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Examiners{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="h4 fw-bold mb-1">Examiner Approval & Management</h2>
+        <p class="text-muted small mb-0">Approve new faculty registration requests, activate or deactivate accounts</p>
+    </div>
+    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-sm btn-outline-secondary">&larr; Dashboard</a>
+</div>
+
+<form method="GET" action="{{ url_for('admin_examiners') }}" class="mb-4">
+    <div class="input-group">
+        <input type="text" name="q" class="form-control" placeholder="Search examiners by name, email, or department..." value="{{ search_query }}">
+        <button class="btn btn-outline-secondary" type="submit">Search</button>
+        {% if search_query %}
+            <a href="{{ url_for('admin_examiners') }}" class="btn btn-outline-danger">Clear</a>
+        {% endif %}
+    </div>
+</form>
+
+<div class="card shadow-sm border bg-white">
+    <div class="card-body p-0">
+        {% if examiners %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Faculty Name</th>
+                        <th>Email & Contact</th>
+                        <th>Department</th>
+                        <th>Approval Status</th>
+                        <th>Account Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ex in examiners %}
+                    <tr>
+                        <td>
+                            <strong>{{ ex.full_name }}</strong>
+                        </td>
+                        <td>
+                            <code>{{ ex.email }}</code><br>
+                            <small class="text-muted">{{ ex.contact_details or 'No contact info' }}</small>
+                        </td>
+                        <td>{{ ex.department or 'N/A' }}</td>
+                        <td>
+                            {% if ex.approved %}
+                                <span class="badge bg-success">Approved</span>
+                            {% else %}
+                                <span class="badge bg-warning text-dark">Pending Approval</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if ex.is_active %}
+                                <span class="badge bg-success-subtle text-success border">Active</span>
+                            {% else %}
+                                <span class="badge bg-danger-subtle text-danger border">Deactivated</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if not ex.approved %}
+                                <a href="{{ url_for('admin_approve_examiner', user_id=ex.id) }}" class="btn btn-sm btn-success py-0">Approve &#10003;</a>
+                            {% else %}
+                                {% if ex.is_active %}
+                                    <a href="{{ url_for('admin_toggle_examiner_active', user_id=ex.id) }}" class="btn btn-sm btn-outline-danger py-0">Deactivate</a>
+                                {% else %}
+                                    <a href="{{ url_for('admin_toggle_examiner_active', user_id=ex.id) }}" class="btn btn-sm btn-outline-success py-0">Activate</a>
+                                {% endif %}
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="p-4 text-center text-muted">
+            No examiners found.
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}Booked Students{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="h4 fw-bold mb-1">Booked Students for Slot</h2>
+        <p class="text-muted small mb-0">
+            {{ slot.examination.course.course_code }}: <strong>{{ slot.examination.exam_name }}</strong> &bull;
+            {{ slot.slot_date }} ({{ slot.start_time }} - {{ slot.end_time }}) &bull;
+            Seats Left: {{ slot.available_seats }} / {{ slot.max_capacity }}
+        </p>
+    </div>
+    <a href="{{ url_for('examiner_dashboard') }}" class="btn btn-sm btn-outline-secondary">&larr; Dashboard</a>
+</div>
+
+<div class="card shadow-sm border bg-white">
+    <div class="card-body p-0">
+        {% if bookings %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Roll Number</th>
+                        <th>Student Name</th>
+                        <th>Email</th>
+                        <th>Booking Status</th>
+                        <th>Evaluation</th>
+                        <th class="text-end">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for b in bookings %}
+                    <tr>
+                        <td class="fw-bold">{{ b.student.roll_number or 'N/A' }}</td>
+                        <td>{{ b.student.full_name }}</td>
+                        <td><code>{{ b.student.email }}</code></td>
+                        <td>
+                            {% if b.status == 'Booked' %}
+                                <span class="badge bg-success">Booked</span>
+                            {% elif b.status == 'Cancelled' %}
+                                <span class="badge bg-secondary">Cancelled</span>
+                            {% else %}
+                                <span class="badge bg-info text-dark">{{ b.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if b.evaluation %}
+                                <span class="badge bg-primary">{{ b.evaluation.total_marks }} / {{ slot.examination.max_marks }}</span>
+                            {% elif b.status == 'Cancelled' %}
+                                <span class="text-muted small">N/A</span>
+                            {% else %}
+                                <span class="badge bg-warning text-dark">Pending</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            {% if b.status != 'Cancelled' %}
+                                <a href="{{ url_for('examiner_evaluate_booking', booking_id=b.id) }}" class="btn btn-sm {% if b.evaluation %}btn-outline-primary{% else %}btn-primary{% endif %} py-0">
+                                    {% if b.evaluation %}Edit Marks{% else %}Evaluate{% endif %}
+                                </a>
+                            {% else %}
+                                <span class="text-muted small">&mdash;</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="p-4 text-center text-muted small">
+            No students have booked this slot yet.
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

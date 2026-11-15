@@ -1,0 +1,143 @@
+/* Academic Operations Theme - Restrained Ink & Teal Palette */
+
+:root {
+  --emp-ink-dark: #0f172a;
+  --emp-ink-medium: #334155;
+  --emp-ink-light: #64748b;
+  --emp-teal-primary: #0f766e;
+  --emp-teal-hover: #115e59;
+  --emp-teal-subtle: #f0fdfa;
+  --emp-teal-border: #ccfbf1;
+  --emp-bg-canvas: #f8fafc;
+  --emp-card-bg: #ffffff;
+  --emp-border-color: #e2e8f0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background-color: var(--emp-bg-canvas);
+  color: var(--emp-ink-dark);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+main {
+  flex: 1 0 auto;
+}
+
+/* Navbar */
+.emp-navbar {
+  background-color: #ffffff;
+  border-bottom: 1px solid var(--emp-border-color);
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.03);
+}
+
+.emp-brand {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--emp-ink-dark);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.emp-brand .badge-tag {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.2rem 0.45rem;
+  background-color: var(--emp-teal-subtle);
+  color: var(--emp-teal-primary);
+  border: 1px solid var(--emp-teal-border);
+  border-radius: 4px;
+}
+
+/* Cards & Surfaces */
+.card {
+  border: 1px solid var(--emp-border-color);
+  border-radius: 8px;
+  background-color: var(--emp-card-bg);
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.02);
+}
+
+.card-header {
+  background-color: #ffffff;
+  border-bottom: 1px solid var(--emp-border-color);
+  font-weight: 600;
+  padding: 0.85rem 1.25rem;
+}
+
+/* Primary Button in Deep Teal */
+.btn-primary {
+  background-color: var(--emp-teal-primary);
+  border-color: var(--emp-teal-primary);
+  font-weight: 500;
+}
+
+.btn-primary:hover, .btn-primary:focus {
+  background-color: var(--emp-teal-hover);
+  border-color: var(--emp-teal-hover);
+}
+
+.btn-outline-primary {
+  color: var(--emp-teal-primary);
+  border-color: var(--emp-teal-primary);
+}
+
+.btn-outline-primary:hover {
+  background-color: var(--emp-teal-primary);
+  border-color: var(--emp-teal-primary);
+  color: #ffffff;
+}
+
+/* Badges */
+.badge-role-admin {
+  background-color: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #fecaca;
+}
+
+.badge-role-examiner {
+  background-color: #e0f2fe;
+  color: #075985;
+  border: 1px solid #bae6fd;
+}
+
+.badge-role-student {
+  background-color: #f0fdf4;
+  color: #166534;
+  border: 1px solid #bbf7d0;
+}
+
+/* Metrics Stat Cards */
+.stat-card {
+  padding: 1.25rem;
+  border-radius: 8px;
+  border: 1px solid var(--emp-border-color);
+  background-color: #ffffff;
+}
+
+.stat-card .stat-value {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--emp-ink-dark);
+}
+
+.stat-card .stat-label {
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--emp-ink-light);
+  margin-top: 0.25rem;
+}
+
+/* Footer */
+footer {
+  border-top: 1px solid var(--emp-border-color);
+  background-color: #ffffff;
+  padding: 1.25rem 0;
+  color: var(--emp-ink-light);
+  font-size: 0.85rem;
+}

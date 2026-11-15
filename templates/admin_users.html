@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}All Users{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="h4 fw-bold mb-1">Users Directory</h2>
+        <p class="text-muted small mb-0">Browse and search registered students and examiners</p>
+    </div>
+    <a href="{{ url_for('admin_dashboard') }}" class="btn btn-sm btn-outline-secondary">&larr; Dashboard</a>
+</div>
+
+<div class="row g-2 mb-4">
+    <div class="col-md-4">
+        <div class="btn-group w-100" role="group">
+            <a href="{{ url_for('admin_users', role='all', q=search_query) }}" class="btn btn-outline-secondary {% if role_filter == 'all' %}active{% endif %}">All Users</a>
+            <a href="{{ url_for('admin_users', role='student', q=search_query) }}" class="btn btn-outline-secondary {% if role_filter == 'student' %}active{% endif %}">Students</a>
+            <a href="{{ url_for('admin_users', role='examiner', q=search_query) }}" class="btn btn-outline-secondary {% if role_filter == 'examiner' %}active{% endif %}">Examiners</a>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <form method="GET" action="{{ url_for('admin_users') }}" class="d-flex gap-2">
+            <input type="hidden" name="role" value="{{ role_filter }}">
+            <input type="text" name="q" class="form-control" placeholder="Search by name, email, or roll number..." value="{{ search_query }}">
+            <button class="btn btn-outline-secondary" type="submit">Search</button>
+            {% if search_query %}
+                <a href="{{ url_for('admin_users', role=role_filter) }}" class="btn btn-outline-danger">Clear</a>
+            {% endif %}
+        </form>
+    </div>
+</div>
+
+<div class="card shadow-sm border bg-white">
+    <div class="card-body p-0">
+        {% if users %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Roll / Faculty Info</th>
+                        <th>Department</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for u in users %}
+                    <tr>
+                        <td class="fw-bold">{{ u.full_name }}</td>
+                        <td><code>{{ u.email }}</code></td>
+                        <td>
+                            {% if u.role == 'student' %}
+                                <span class="badge bg-primary-subtle text-primary border">Student</span>
+                            {% elif u.role == 'examiner' %}
+                                <span class="badge bg-success-subtle text-success border">Examiner</span>
+                            {% else %}
+                                <span class="badge bg-secondary">{{ u.role }}</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if u.role == 'student' %}
+                                <code>{{ u.roll_number or 'N/A' }}</code>
+                            {% else %}
+                                <small class="text-muted">{{ u.contact_details or 'N/A' }}</small>
+                            {% endif %}
+                        </td>
+                        <td>{{ u.department or 'N/A' }}</td>
+                        <td>
+                            {% if u.role == 'examiner' and not u.approved %}
+                                <span class="badge bg-warning text-dark">Pending</span>
+                            {% elif u.is_active %}
+                                <span class="badge bg-success">Active</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Inactive</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="p-4 text-center text-muted">
+            No users found matching your filter criteria.
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

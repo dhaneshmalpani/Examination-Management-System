@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-9">
+        <div class="card p-4 p-md-5 shadow-sm border-0 mb-4 bg-white text-center">
+            <h1 class="h2 fw-bold text-dark mb-3">Examination Management Portal</h1>
+            <p class="text-muted mb-4 lead fs-6">
+                IITM BS Modern Application Development I (MAD-1) portal for Admin, Examiners, and Students.
+            </p>
+            <div class="d-flex justify-content-center gap-2">
+                <a href="{{ url_for('login') }}" class="btn btn-primary px-4">Login</a>
+                <a href="{{ url_for('register') }}" class="btn btn-outline-primary px-4">Register</a>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-md-4">
+                <div class="card h-100 p-3 shadow-sm border">
+                    <h5 class="fw-bold text-primary">Student</h5>
+                    <p class="text-muted small">Register to browse open examinations, book exam slots, and view your results.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100 p-3 shadow-sm border">
+                    <h5 class="fw-bold text-success">Examiner</h5>
+                    <p class="text-muted small">Register as faculty, await Admin approval, create exam slots, and evaluate students.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card h-100 p-3 shadow-sm border">
+                    <h5 class="fw-bold text-danger">Admin</h5>
+                    <p class="text-muted small">Pre-created superuser managing courses, exams, approving examiners, and monitoring bookings.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

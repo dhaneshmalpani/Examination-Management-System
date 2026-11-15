@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}Reassign Slot Examiner{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="h4 fw-bold mb-1">Reassign Slot Examiner</h2>
+        <p class="text-muted small mb-0">Reassign examination slot to another approved faculty examiner</p>
+    </div>
+    <a href="{{ url_for('admin_bookings') }}" class="btn btn-sm btn-outline-secondary">&larr; Back to Bookings</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-5">
+        <div class="card shadow-sm border bg-white p-3 mb-3">
+            <h6 class="fw-bold text-dark border-bottom pb-2 mb-3">Slot Details</h6>
+            <div class="mb-2">
+                <small class="text-muted text-uppercase fw-semibold d-block">Examination</small>
+                <strong>{{ slot.examination.course.course_code }}: {{ slot.examination.exam_name }}</strong>
+                <div class="small text-muted">{{ slot.examination.exam_type }} &bull; Max Marks: {{ slot.examination.max_marks }}</div>
+            </div>
+            <div class="mb-2">
+                <small class="text-muted text-uppercase fw-semibold d-block">Slot Timing &amp; Capacity</small>
+                <strong>{{ slot.slot_date }}</strong> ({{ slot.start_time }} - {{ slot.end_time }})
+                <div class="small text-muted">Seats: {{ slot.available_seats }} / {{ slot.max_capacity }} &bull; Bookings: {{ slot.bookings|length }}</div>
+            </div>
+            <div class="mb-2">
+                <small class="text-muted text-uppercase fw-semibold d-block">Current Assigned Examiner</small>
+                <span class="badge bg-secondary mb-1">Current</span>
+                <div><strong>{{ slot.examiner.full_name }}</strong></div>
+                <div class="small text-muted">{{ slot.examiner.department or 'Faculty' }} &bull; {{ slot.examiner.email }}</div>
+            </div>
+        </div>
+
+        <div class="alert alert-info border small mb-0">
+            <strong>Audit Policy:</strong> Reassigning the examiner will immediately transfer responsibility for evaluating any booked students in this slot to the new examiner. This event is logged to the system audit trail.
+        </div>
+    </div>
+
+    <div class="col-md-7">
+        <div class="card shadow-sm border bg-white p-4">
+            <h6 class="fw-bold mb-3">Select New Examiner &amp; Reason</h6>
+            {% if examiners %}
+            <form method="POST" action="{{ url_for('admin_reassign_slot_examiner', slot_id=slot.id) }}">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">New Examiner</label>
+                    <select name="examiner_id" class="form-select" required>
+                        <option value="">-- Choose an approved examiner --</option>
+                        {% for ex in examiners %}
+                            <option value="{{ ex.id }}" {% if ex.id == slot.examiner_id %}selected{% endif %}>
+                                {{ ex.full_name }} &mdash; {{ ex.department or 'Faculty' }} ({{ ex.email }})
+                                {% if ex.id == slot.examiner_id %}(Currently Assigned){% endif %}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="mb-4">
+                    <label class="form-label fw-semibold">Reason for Reassignment</label>
+                    <textarea name="reason" class="form-control" rows="3" placeholder="Provide an administrative reason (e.g., faculty medical leave, department re-allocation)..." required></textarea>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">Confirm Reassignment</button>
+                    <a href="{{ url_for('admin_bookings') }}" class="btn btn-outline-secondary">Cancel</a>
+                </div>
+            </form>
+            {% else %}
+            <div class="alert alert-warning mb-0">
+                No approved faculty examiners found.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

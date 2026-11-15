@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}Student Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="h4 fw-bold mb-1">Student Portal</h2>
+        <p class="text-muted small mb-0">Browse open exams, view your bookings, and check results</p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <a href="{{ url_for('student_exams') }}" class="btn btn-sm btn-outline-primary">Browse Exams</a>
+        <a href="{{ url_for('student_bookings') }}" class="btn btn-sm btn-outline-secondary">Booking History</a>
+        <a href="{{ url_for('student_results') }}" class="btn btn-sm btn-outline-success">My Results</a>
+        <span class="badge bg-primary text-uppercase px-3 py-2">Student &bull; {{ current_user.roll_number or 'Student' }}</span>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card p-3 shadow-sm border text-center">
+            <h3 class="fw-bold text-primary mb-0">{{ summary.available_exams_count }}</h3>
+            <small class="text-muted text-uppercase fw-semibold">Available Exams</small>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card p-3 shadow-sm border text-center">
+            <h3 class="fw-bold text-info mb-0">{{ summary.active_bookings_count }}</h3>
+            <small class="text-muted text-uppercase fw-semibold">Upcoming Bookings</small>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card p-3 shadow-sm border text-center">
+            <h3 class="fw-bold text-secondary mb-0">{{ summary.total_history_count }}</h3>
+            <small class="text-muted text-uppercase fw-semibold">Total History</small>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card p-3 shadow-sm border text-center">
+            <h3 class="fw-bold text-success mb-0">{{ summary.published_results_count }}</h3>
+            <small class="text-muted text-uppercase fw-semibold">Published Results</small>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-7">
+        <div class="card shadow-sm border p-3 bg-white">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0">My Booked Slots</h6>
+                <a href="{{ url_for('student_bookings') }}" class="small text-decoration-none">View All</a>
+            </div>
+            {% if bookings %}
+                <ul class="list-group list-group-flush">
+                    {% for b in bookings %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <div>
+                            <strong>{{ b.examination.exam_name }}</strong><br>
+                            <small class="text-muted">{{ b.slot.slot_date }} ({{ b.slot.start_time }}-{{ b.slot.end_time }})</small>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge {% if b.status == 'Booked' %}bg-success{% elif b.status == 'Cancelled' %}bg-secondary{% else %}bg-primary{% endif %}">{{ b.status }}</span>
+                            {% if cancellable_map.get(b.id) %}
+                            <form method="POST" action="{{ url_for('student_cancel_booking', booking_id=b.id) }}" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-muted small mb-0">You have not booked any examination slots yet.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-md-5">
+        <div class="card shadow-sm border p-3 bg-white">
+            <h6 class="fw-bold mb-3">Available Examinations</h6>
+            {% if available_exams %}
+                <ul class="list-group list-group-flush">
+                    {% for exam in available_exams %}
+                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <div>
+                            <div class="fw-semibold">{{ exam.course.course_code }} &mdash; {{ exam.exam_name }}</div>
+                            <small class="text-muted">
+                                Type: {{ exam.exam_type }} &bull; {{ exam.duration_minutes }} mins &bull; Max Marks: {{ exam.max_marks }}
+                                {% if exam.slot_booking_end %}<br>Closes: {{ exam.slot_booking_end }}{% endif %}
+                            </small>
+                        </div>
+                        <a href="{{ url_for('student_exam_slots', exam_id=exam.id) }}" class="btn btn-sm btn-outline-primary">
+                            View &amp; Book Slots
+                        </a>
+                    </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="text-muted small mb-0">No examinations currently open for booking.</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

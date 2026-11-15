@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}Browse Examinations{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="h4 fw-bold mb-1">Browse Examinations</h2>
+        <p class="text-muted small mb-0">Search and filter examinations to view available time slots</p>
+    </div>
+    <a href="{{ url_for('student_dashboard') }}" class="btn btn-outline-secondary btn-sm">&larr; Back to Dashboard</a>
+</div>
+
+<div class="card shadow-sm border p-3 bg-white mb-4">
+    <form method="GET" action="{{ url_for('student_exams') }}" class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label class="form-label small fw-semibold">Search Exam or Course</label>
+            <input type="text" name="q" class="form-control form-control-sm" placeholder="e.g. CS2001 or Viva" value="{{ q }}">
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small fw-semibold">Course</label>
+            <select name="course_id" class="form-select form-select-sm">
+                <option value="">All Courses</option>
+                {% for c in courses %}
+                    <option value="{{ c.id }}" {% if selected_course == c.id|string %}selected{% endif %}>
+                        {{ c.course_code }} - {{ c.course_name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold">Exam Type</label>
+            <select name="exam_type" class="form-select form-select-sm">
+                <option value="">All Types</option>
+                <option value="Viva" {% if selected_type == 'Viva' %}selected{% endif %}>Viva</option>
+                <option value="Practical" {% if selected_type == 'Practical' %}selected{% endif %}>Practical</option>
+                <option value="Demo" {% if selected_type == 'Demo' %}selected{% endif %}>Demo</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-1">
+            <button type="submit" class="btn btn-sm btn-primary w-100">Filter</button>
+            <a href="{{ url_for('student_exams') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+        </div>
+    </form>
+</div>
+
+<div class="card shadow-sm border bg-white">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Course</th>
+                    <th>Examination</th>
+                    <th>Type</th>
+                    <th>Duration &amp; Marks</th>
+                    <th>Booking Window</th>
+                    <th>Status</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for exam in exams %}
+                <tr>
+                    <td class="fw-semibold">{{ exam.course.course_code }}</td>
+                    <td>
+                        <div class="fw-semibold">{{ exam.exam_name }}</div>
+                        <small class="text-muted">{{ exam.course.course_name }}</small>
+                    </td>
+                    <td><span class="badge bg-light text-dark border">{{ exam.exam_type }}</span></td>
+                    <td>{{ exam.duration_minutes }} mins &bull; {{ exam.max_marks }} marks</td>
+                    <td><small>{{ exam.slot_booking_start }} to {{ exam.slot_booking_end }}</small></td>
+                    <td>
+                        {% if booking_open_map.get(exam.id) %}
+                            <span class="badge bg-success">Booking Open</span>
+                        {% else %}
+                            <span class="badge bg-secondary">{{ exam.status }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        <a href="{{ url_for('student_exam_slots', exam_id=exam.id) }}" class="btn btn-sm {% if booking_open_map.get(exam.id) %}btn-primary{% else %}btn-outline-secondary{% endif %}">
+                            View Slots
+                        </a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" class="text-center text-muted py-4">No examinations matched your search criteria.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}My Bookings & Schedule{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="h4 fw-bold mb-1">My Bookings &amp; Schedule</h2>
+        <p class="text-muted small mb-0">View your upcoming examination slots, past bookings, and cancel before deadlines</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('student_exams') }}" class="btn btn-sm btn-primary">Browse Exams</a>
+        <a href="{{ url_for('student_dashboard') }}" class="btn btn-outline-secondary btn-sm">&larr; Back to Dashboard</a>
+    </div>
+</div>
+
+<div class="mb-3 d-flex gap-2">
+    <a href="{{ url_for('student_bookings') }}" class="btn btn-sm {% if not selected_status %}btn-dark{% else %}btn-outline-dark{% endif %}">All</a>
+    <a href="{{ url_for('student_bookings', status='Booked') }}" class="btn btn-sm {% if selected_status == 'Booked' %}btn-success{% else %}btn-outline-success{% endif %}">Booked</a>
+    <a href="{{ url_for('student_bookings', status='Cancelled') }}" class="btn btn-sm {% if selected_status == 'Cancelled' %}btn-secondary{% else %}btn-outline-secondary{% endif %}">Cancelled</a>
+    <a href="{{ url_for('student_bookings', status='Completed') }}" class="btn btn-sm {% if selected_status == 'Completed' %}btn-primary{% else %}btn-outline-primary{% endif %}">Completed</a>
+</div>
+
+<div class="card shadow-sm border bg-white">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Course &amp; Exam</th>
+                    <th>Slot Date &amp; Time</th>
+                    <th>Examiner</th>
+                    <th>Booking Deadline</th>
+                    <th>Status</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for b in bookings %}
+                <tr>
+                    <td>
+                        <div class="fw-semibold">{{ b.examination.course.course_code }} &mdash; {{ b.examination.exam_name }}</div>
+                        <small class="text-muted">{{ b.examination.exam_type }} &bull; {{ b.examination.duration_minutes }} mins</small>
+                    </td>
+                    <td>
+                        <div class="fw-semibold">{{ b.slot.slot_date }}</div>
+                        <small class="text-muted">{{ b.slot.start_time }} - {{ b.slot.end_time }}</small>
+                    </td>
+                    <td>{{ b.slot.examiner.full_name }}</td>
+                    <td><small>{{ b.examination.slot_booking_end }}</small></td>
+                    <td>
+                        {% if b.status == 'Booked' %}
+                            <span class="badge bg-success">Booked</span>
+                        {% elif b.status == 'Cancelled' %}
+                            <span class="badge bg-secondary">Cancelled</span>
+                        {% else %}
+                            <span class="badge bg-primary">{{ b.status }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        {% if cancellable_map.get(b.id) %}
+                            <form method="POST" action="{{ url_for('student_cancel_booking', booking_id=b.id) }}" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Cancel Booking</button>
+                            </form>
+                        {% elif b.status == 'Booked' %}
+                            <span class="text-muted small">Locked</span>
+                        {% else %}
+                            <span class="text-muted small">&mdash;</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="text-center text-muted py-4">No bookings found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

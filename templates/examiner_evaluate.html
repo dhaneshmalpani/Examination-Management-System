@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Evaluate Student{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="h4 fw-bold mb-1">Evaluate Student &mdash; {{ booking.student.full_name }}</h2>
+        <p class="text-muted small mb-0">
+            Roll No: <strong>{{ booking.student.roll_number or 'N/A' }}</strong> &bull;
+            {{ exam.course.course_code }}: <strong>{{ exam.exam_name }}</strong> (Max Marks: {{ exam.max_marks }}) &bull;
+            Slot: {{ booking.slot.slot_date }} ({{ booking.slot.start_time }} - {{ booking.slot.end_time }})
+        </p>
+    </div>
+    <a href="{{ url_for('examiner_slot_students', slot_id=booking.slot_id) }}" class="btn btn-sm btn-outline-secondary">&larr; Back to Slot Students</a>
+</div>
+
+<div class="card shadow-sm border bg-white p-4">
+    <form method="POST" action="{{ url_for('examiner_evaluate_booking', booking_id=booking.id) }}">
+        {% if rubrics %}
+            <h6 class="fw-bold mb-3">Criterion-wise Rubric Marks</h6>
+            <div class="table-responsive mb-4">
+                <table class="table table-bordered align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Criterion</th>
+                            <th>Description</th>
+                            <th>Weightage</th>
+                            <th>Max Marks</th>
+                            <th style="width: 180px;">Marks Obtained</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for criterion in rubrics %}
+                        <tr>
+                            <td class="fw-semibold">{{ criterion.criterion_name }}</td>
+                            <td class="text-muted small">{{ criterion.description or '—' }}</td>
+                            <td>{{ criterion.weightage }}%</td>
+                            <td class="fw-semibold">{{ criterion.max_marks }}</td>
+                            <td>
+                                <input
+                                    type="number"
+                                    step="0.5"
+                                    min="0"
+                                    max="{{ criterion.max_marks }}"
+                                    name="marks_{{ criterion.id }}"
+                                    class="form-control form-control-sm"
+                                    value="{{ existing_scores.get(criterion.id, '') }}"
+                                    required
+                                >
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Total Marks Obtained (out of {{ exam.max_marks }})</label>
+                <input
+                    type="number"
+                    step="0.5"
+                    min="0"
+                    max="{{ exam.max_marks }}"
+                    name="total_marks"
+                    class="form-control"
+                    value="{{ evaluation.total_marks if evaluation else '' }}"
+                    required
+                >
+            </div>
+        {% endif %}
+
+        <div class="mb-4">
+            <label class="form-label fw-semibold">Examiner Remarks / Feedback</label>
+            <textarea name="remarks" class="form-control" rows="3" placeholder="Constructive feedback on performance...">{{ evaluation.remarks if evaluation and evaluation.remarks else '' }}</textarea>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">
+                {% if evaluation %}Update Evaluation{% else %}Submit Evaluation{% endif %}
+            </button>
+            <a href="{{ url_for('examiner_slot_students', slot_id=booking.slot_id) }}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
