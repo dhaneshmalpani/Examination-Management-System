@@ -15,7 +15,6 @@ from models import (
     User,
 )
 
-
 class TestStudentSearchAndCancellation(unittest.TestCase):
     def setUp(self):
         app.config["TESTING"] = True
@@ -220,7 +219,7 @@ class TestStudentSearchAndCancellation(unittest.TestCase):
         )
 
     def test_student_search_and_filter_exams(self):
-        """Student can browse, search by keyword, filter by course/type, and Draft exams stay hidden."""
+        
         self._login("s1@study.iitm.ac.in")
 
         all_resp = self.client.get("/student/exams")
@@ -229,26 +228,22 @@ class TestStudentSearchAndCancellation(unittest.TestCase):
         self.assertIn(b"Stats Lab Practical", all_resp.data)
         self.assertNotIn(b"Hidden Draft Exam", all_resp.data)
 
-        # Search by keyword q
         q_resp = self.client.get("/student/exams?q=Stats")
         self.assertIn(b"Stats Lab Practical", q_resp.data)
         self.assertNotIn(b"Project Viva", q_resp.data)
 
-        # Filter by exam_type
         type_resp = self.client.get("/student/exams?exam_type=Viva")
         self.assertIn(b"Project Viva", type_resp.data)
         self.assertNotIn(b"Stats Lab Practical", type_resp.data)
 
-        # Filter by course_id
         course_resp = self.client.get(f"/student/exams?course_id={self.c2_id}")
         self.assertIn(b"Stats Lab Practical", course_resp.data)
         self.assertNotIn(b"Project Viva", course_resp.data)
 
     def test_student_cancel_restores_capacity_and_allows_rebooking(self):
-        """Cancelling a booking restores seat count, reopens a Full slot, and lets student book another slot."""
+        
         self._login("s1@study.iitm.ac.in")
 
-        # Book last seat of slot_a -> slot_a becomes Full (available_seats == 0)
         book_resp = self.client.post(f"/student/slots/{self.slot_a_id}/book", follow_redirects=True)
         self.assertIn(b"Slot booked successfully", book_resp.data)
 
@@ -259,12 +254,10 @@ class TestStudentSearchAndCancellation(unittest.TestCase):
             booking = Booking.query.filter_by(slot_id=self.slot_a_id, status="Booked").first()
             booking_id = booking.id
 
-        # Another student cannot cancel s1's booking
         self._login("s2@study.iitm.ac.in")
         forbidden_cancel = self.client.post(f"/student/bookings/{booking_id}/cancel", follow_redirects=True)
         self.assertIn(b"do not have permission", forbidden_cancel.data)
 
-        # Student 1 cancels the booking before deadline
         self._login("s1@study.iitm.ac.in")
         cancel_resp = self.client.post(f"/student/bookings/{booking_id}/cancel", follow_redirects=True)
         self.assertEqual(cancel_resp.status_code, 200)
@@ -277,20 +270,17 @@ class TestStudentSearchAndCancellation(unittest.TestCase):
             self.assertEqual(slot_a.available_seats, 1)
             self.assertEqual(slot_a.status, "Available")
 
-        # Re-cancelling an already cancelled booking is rejected
         repeat_cancel = self.client.post(f"/student/bookings/{booking_id}/cancel", follow_redirects=True)
         self.assertIn(b"Only active bookings can be cancelled", repeat_cancel.data)
 
-        # Filtering booking history shows Cancelled status
         hist_resp = self.client.get("/student/bookings?status=Cancelled")
         self.assertIn(b"Project Viva", hist_resp.data)
 
-        # Student 1 can now book slot_b for the same examination
         rebook_resp = self.client.post(f"/student/slots/{self.slot_b_id}/book", follow_redirects=True)
         self.assertIn(b"Slot booked successfully", rebook_resp.data)
 
     def test_cancellation_blocked_after_deadline_or_evaluation(self):
-        """Cancellation is blocked once the deadline passes or if the booking is already evaluated."""
+        
         self._login("s1@study.iitm.ac.in")
 
         past_resp = self.client.post(f"/student/bookings/{self.past_booking_id}/cancel", follow_redirects=True)
@@ -298,7 +288,6 @@ class TestStudentSearchAndCancellation(unittest.TestCase):
 
         eval_resp = self.client.post(f"/student/bookings/{self.eval_booking_id}/cancel", follow_redirects=True)
         self.assertIn(b"already been evaluated", eval_resp.data)
-
 
 if __name__ == "__main__":
     unittest.main()

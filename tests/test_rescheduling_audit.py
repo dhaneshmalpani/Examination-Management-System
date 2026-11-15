@@ -17,7 +17,6 @@ from models import (
     User,
 )
 
-
 class TestReschedulingAndAudit(unittest.TestCase):
     def setUp(self):
         app.config["TESTING"] = True
@@ -100,7 +99,6 @@ class TestReschedulingAndAudit(unittest.TestCase):
             db.session.add(ExamExaminer(examination_id=exam.id, examiner_id=ex1.id))
             db.session.flush()
 
-            # Slot 1: currently holds booking (capacity 1, available 0 -> Full)
             slot1 = ExaminationSlot(
                 examination_id=exam.id,
                 examiner_id=ex1.id,
@@ -111,7 +109,6 @@ class TestReschedulingAndAudit(unittest.TestCase):
                 available_seats=0,
                 status="Full",
             )
-            # Slot 2: target destination (capacity 1, available 1 -> Available)
             slot2 = ExaminationSlot(
                 examination_id=exam.id,
                 examiner_id=ex1.id,
@@ -156,10 +153,9 @@ class TestReschedulingAndAudit(unittest.TestCase):
         )
 
     def test_admin_reschedule_booking_capacity_and_audit(self):
-        """Admin can reschedule booking; slot capacities update atomically and audit log is recorded."""
+        
         self._login()
 
-        # Reschedule booking from slot1 to slot2
         res = self.client.post(
             f"/admin/bookings/{self.booking_id}/reschedule",
             data={
@@ -176,25 +172,21 @@ class TestReschedulingAndAudit(unittest.TestCase):
             s1 = db.session.get(ExaminationSlot, self.slot1_id)
             s2 = db.session.get(ExaminationSlot, self.slot2_id)
 
-            # Booking now points to slot2
             self.assertEqual(b.slot_id, self.slot2_id)
 
-            # Old slot1 has restored seat and flipped back to Available
             self.assertEqual(s1.available_seats, 1)
             self.assertEqual(s1.status, "Available")
 
-            # Target slot2 has consumed seat and flipped to Full
             self.assertEqual(s2.available_seats, 0)
             self.assertEqual(s2.status, "Full")
 
-            # Verify audit log entry
             log = AuditLog.query.filter_by(action="Reschedule Booking", entity_id=self.booking_id).first()
             self.assertIsNotNone(log)
             self.assertIn("timetable conflict", log.reason)
             self.assertIn("Student Reschedule", log.details)
 
     def test_admin_reassign_examiner_and_audit(self):
-        """Admin can reassign an examiner on a slot, assigning exam permissions and recording audit log."""
+        
         self._login()
 
         res = self.client.post(
@@ -212,21 +204,18 @@ class TestReschedulingAndAudit(unittest.TestCase):
             s1 = db.session.get(ExaminationSlot, self.slot1_id)
             self.assertEqual(s1.examiner_id, self.ex2_id)
 
-            # Verify new examiner has ExamExaminer association
             assigned = ExamExaminer.query.filter_by(examination_id=self.exam_id, examiner_id=self.ex2_id).first()
             self.assertIsNotNone(assigned)
 
-            # Verify audit log
             log = AuditLog.query.filter_by(action="Reassign Examiner", entity_id=self.slot1_id).first()
             self.assertIsNotNone(log)
             self.assertIn("medical leave", log.reason)
             self.assertIn("Prof. Two", log.details)
 
     def test_admin_cancel_booking_and_audit_log_filters(self):
-        """Admin cancellation restores capacity and creates audit log, filterable on audit log view."""
+        
         self._login()
 
-        # Admin cancels booking
         res = self.client.post(
             f"/admin/bookings/{self.booking_id}/cancel",
             data={"reason": "Admin cancellation per student request"},
@@ -242,20 +231,16 @@ class TestReschedulingAndAudit(unittest.TestCase):
             self.assertEqual(s1.available_seats, 1)
             self.assertEqual(s1.status, "Available")
 
-        # Test Audit Logs page with search and action filters
         audit_page = self.client.get("/admin/audit_logs")
         self.assertEqual(audit_page.status_code, 200)
         self.assertIn(b"Admin Cancel Booking", audit_page.data)
         self.assertIn(b"per student request", audit_page.data)
 
-        # Filter by action
         filtered = self.client.get("/admin/audit_logs?action=Admin+Cancel+Booking")
         self.assertIn(b"Admin Cancel Booking", filtered.data)
 
-        # Search by query
         searched = self.client.get("/admin/audit_logs?q=student+request")
         self.assertIn(b"Admin Cancel Booking", searched.data)
-
 
 if __name__ == "__main__":
     unittest.main()

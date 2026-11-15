@@ -16,7 +16,6 @@ from models import (
     User,
 )
 
-
 class TestSlotsAndBooking(unittest.TestCase):
     def setUp(self):
         app.config["TESTING"] = True
@@ -84,7 +83,6 @@ class TestSlotsAndBooking(unittest.TestCase):
             db.session.add(course)
             db.session.flush()
 
-            # Exam 1: slot creation open, booking not started yet (editable slots)
             exam_pre_booking = Examination(
                 course_id=course.id,
                 exam_name="Viva Pre-Booking",
@@ -99,7 +97,6 @@ class TestSlotsAndBooking(unittest.TestCase):
                 slot_creation_open=True,
                 slot_booking_open=False,
             )
-            # Exam 2: booking open
             exam_booking_open = Examination(
                 course_id=course.id,
                 exam_name="Viva Booking Open",
@@ -114,7 +111,6 @@ class TestSlotsAndBooking(unittest.TestCase):
                 slot_creation_open=True,
                 slot_booking_open=True,
             )
-            # Exam 3: slot creation closed
             exam_creation_closed = Examination(
                 course_id=course.id,
                 exam_name="Viva Creation Closed",
@@ -132,7 +128,6 @@ class TestSlotsAndBooking(unittest.TestCase):
             db.session.add_all([exam_pre_booking, exam_booking_open, exam_creation_closed])
             db.session.flush()
 
-            # Assign ex1 to all 3 exams; ex2 is NOT assigned
             for exm in (exam_pre_booking, exam_booking_open, exam_creation_closed):
                 db.session.add(ExamExaminer(examination_id=exm.id, examiner_id=ex1.id))
             db.session.commit()
@@ -159,10 +154,9 @@ class TestSlotsAndBooking(unittest.TestCase):
         )
 
     def test_examiner_slot_creation_and_validation(self):
-        """Assigned examiner can create slot during open window; invalid inputs and unassigned/closed exams are rejected."""
+        
         self._login("ex1@iitm.ac.in")
 
-        # Invalid time range (end <= start)
         bad_time = self.client.post(
             f"/examiner/exams/{self.exam_pre_id}/slots/add",
             data={
@@ -175,7 +169,6 @@ class TestSlotsAndBooking(unittest.TestCase):
         )
         self.assertIn(b"End time must be after start time", bad_time.data)
 
-        # Invalid capacity (< 1)
         bad_cap = self.client.post(
             f"/examiner/exams/{self.exam_pre_id}/slots/add",
             data={
@@ -188,7 +181,6 @@ class TestSlotsAndBooking(unittest.TestCase):
         )
         self.assertIn(b"Maximum student capacity must be at least 1", bad_cap.data)
 
-        # Valid creation
         ok = self.client.post(
             f"/examiner/exams/{self.exam_pre_id}/slots/add",
             data={
@@ -202,7 +194,6 @@ class TestSlotsAndBooking(unittest.TestCase):
         self.assertEqual(ok.status_code, 200)
         self.assertIn(b"Examination slot created successfully", ok.data)
 
-        # Closed creation window rejected
         closed = self.client.post(
             f"/examiner/exams/{self.exam_closed_id}/slots/add",
             data={
@@ -215,7 +206,6 @@ class TestSlotsAndBooking(unittest.TestCase):
         )
         self.assertIn(b"Slot creation is currently closed", closed.data)
 
-        # Unassigned examiner rejected
         self._login("ex2@iitm.ac.in")
         unassigned = self.client.post(
             f"/examiner/exams/{self.exam_pre_id}/slots/add",
@@ -230,7 +220,7 @@ class TestSlotsAndBooking(unittest.TestCase):
         self.assertIn(b"not assigned to this examination", unassigned.data)
 
     def test_examiner_edit_and_delete_slot_rules(self):
-        """Examiner can edit/delete own slot before booking starts; blocked after booking starts or by another examiner."""
+        
         with app.app_context():
             pre_slot = ExaminationSlot(
                 examination_id=self.exam_pre_id,
@@ -257,7 +247,6 @@ class TestSlotsAndBooking(unittest.TestCase):
             pre_slot_id = pre_slot.id
             open_slot_id = open_slot.id
 
-        # Another examiner cannot edit or delete
         self._login("ex2@iitm.ac.in")
         other_edit = self.client.post(
             f"/examiner/slots/edit/{pre_slot_id}",
@@ -277,7 +266,6 @@ class TestSlotsAndBooking(unittest.TestCase):
         )
         self.assertIn(b"do not have permission", other_del.data)
 
-        # Owner can edit before booking starts
         self._login("ex1@iitm.ac.in")
         edit_ok = self.client.post(
             f"/examiner/slots/edit/{pre_slot_id}",
@@ -291,7 +279,6 @@ class TestSlotsAndBooking(unittest.TestCase):
         )
         self.assertIn(b"Slot updated successfully", edit_ok.data)
 
-        # Owner cannot edit/delete after booking starts
         edit_locked = self.client.post(
             f"/examiner/slots/edit/{open_slot_id}",
             data={
@@ -310,7 +297,6 @@ class TestSlotsAndBooking(unittest.TestCase):
         )
         self.assertIn(b"cannot be removed after student booking starts", del_locked.data)
 
-        # Owner can delete pre-booking slot
         del_ok = self.client.post(
             f"/examiner/slots/delete/{pre_slot_id}",
             follow_redirects=True,
@@ -318,7 +304,7 @@ class TestSlotsAndBooking(unittest.TestCase):
         self.assertIn(b"Examination slot removed", del_ok.data)
 
     def test_student_booking_flow_full_and_duplicate_prevention(self):
-        """Student booking decrements seats atomically, marks Full at 0, and blocks duplicates/closed exams."""
+        
         with app.app_context():
             slot1 = ExaminationSlot(
                 examination_id=self.exam_open_id,
@@ -354,7 +340,6 @@ class TestSlotsAndBooking(unittest.TestCase):
             db.session.commit()
             s1_id, s2_id, closed_s_id = slot1.id, slot2.id, closed_slot.id
 
-        # Student 1 books slot1 (capacity=1 -> becomes Full)
         self._login("st1@study.iitm.ac.in")
         resp1 = self.client.post(f"/student/slots/{s1_id}/book", follow_redirects=True)
         self.assertEqual(resp1.status_code, 200)
@@ -365,21 +350,18 @@ class TestSlotsAndBooking(unittest.TestCase):
             self.assertEqual(refreshed.available_seats, 0)
             self.assertEqual(refreshed.status, "Full")
 
-        # Student 1 tries to book slot2 for same exam -> rejected as duplicate
         dup = self.client.post(f"/student/slots/{s2_id}/book", follow_redirects=True)
         self.assertIn(b"already have an active booking", dup.data)
 
-        # Student 1 tries to book slot on closed exam -> rejected
         closed_resp = self.client.post(f"/student/slots/{closed_s_id}/book", follow_redirects=True)
         self.assertIn(b"booking is currently closed", closed_resp.data)
 
-        # Student 2 tries to book full slot1 -> rejected
         self._login("st2@study.iitm.ac.in")
         full_resp = self.client.post(f"/student/slots/{s1_id}/book", follow_redirects=True)
         self.assertIn(b"already full or unavailable", full_resp.data)
 
     def test_last_seat_concurrency(self):
-        """Two concurrent requests for the last remaining seat allow only 1 booking and never overbook."""
+        
         with app.app_context():
             last_seat_slot = ExaminationSlot(
                 examination_id=self.exam_open_id,
@@ -421,7 +403,6 @@ class TestSlotsAndBooking(unittest.TestCase):
             self.assertEqual(slot.available_seats, 0)
             self.assertEqual(slot.status, "Full")
             self.assertEqual(bookings_count, 1)
-
 
 if __name__ == "__main__":
     unittest.main()

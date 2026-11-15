@@ -17,7 +17,6 @@ from models import (
     User,
 )
 
-
 class TestEvaluationsAndResults(unittest.TestCase):
     def setUp(self):
         app.config["TESTING"] = True
@@ -172,8 +171,7 @@ class TestEvaluationsAndResults(unittest.TestCase):
         )
 
     def test_examiner_ownership_and_rubric_validation(self):
-        """Only slot owner can evaluate; out-of-range marks and cancelled bookings are rejected."""
-        # Examiner Two cannot evaluate Examiner One's slot booking
+        
         self._login("ex2@iitm.ac.in")
         other_get = self.client.get(f"/examiner/evaluate/{self.b1_id}", follow_redirects=True)
         self.assertIn(b"only evaluate students in your own assigned slots", other_get.data)
@@ -189,7 +187,6 @@ class TestEvaluationsAndResults(unittest.TestCase):
         )
         self.assertIn(b"only evaluate students in your own assigned slots", other_post.data)
 
-        # Examiner One cannot evaluate a cancelled booking
         self._login("ex1@iitm.ac.in")
         cancelled_resp = self.client.post(
             f"/examiner/evaluate/{self.b_cancelled_id}",
@@ -202,7 +199,6 @@ class TestEvaluationsAndResults(unittest.TestCase):
         )
         self.assertIn(b"Cancelled bookings cannot be evaluated", cancelled_resp.data)
 
-        # Examiner One cannot submit marks exceeding criterion max_marks
         over_marks = self.client.post(
             f"/examiner/evaluate/{self.b1_id}",
             data={
@@ -215,7 +211,7 @@ class TestEvaluationsAndResults(unittest.TestCase):
         self.assertIn(b"must be between 0 and 30.0", over_marks.data)
 
     def test_evaluation_submission_privacy_and_admin_publish(self):
-        """Evaluation computes total & sets Completed; student sees results ONLY after Admin publishes."""
+        
         self._login("ex1@iitm.ac.in")
         save_resp = self.client.post(
             f"/examiner/evaluate/{self.b1_id}",
@@ -238,7 +234,6 @@ class TestEvaluationsAndResults(unittest.TestCase):
             self.assertEqual(CriterionScore.query.filter_by(evaluation_id=ev.id).count(), 2)
             ev_id = ev.id
 
-        # Update evaluation marks and verify recalculation
         update_resp = self.client.post(
             f"/examiner/evaluate/{self.b1_id}",
             data={
@@ -250,7 +245,6 @@ class TestEvaluationsAndResults(unittest.TestCase):
         )
         self.assertIn(b"Evaluation saved for Student One (47.0 / 50.0)", update_resp.data)
 
-        # Privacy Rule: while results_published=False, student cannot view marks on /student/results or detail route
         self._login("st1@study.iitm.ac.in")
         hidden_list = self.client.get("/student/results")
         self.assertEqual(hidden_list.status_code, 200)
@@ -262,13 +256,11 @@ class TestEvaluationsAndResults(unittest.TestCase):
         self.assertIn(b"have not been published yet", hidden_detail.data)
         self.assertNotIn(b"47.0", hidden_detail.data)
 
-        # Admin publishes results
         self._login("admin@emp.iitm.ac.in", "Admin@EMP2026")
         pub_resp = self.client.post(f"/admin/examinations/toggle_results/{self.exam_id}", follow_redirects=True)
         self.assertEqual(pub_resp.status_code, 200)
         self.assertIn(b"Results are now PUBLISHED", pub_resp.data)
 
-        # Student One now sees score, criterion breakdown, and remarks
         self._login("st1@study.iitm.ac.in")
         shown_list = self.client.get("/student/results")
         self.assertEqual(shown_list.status_code, 200)
@@ -277,11 +269,9 @@ class TestEvaluationsAndResults(unittest.TestCase):
         self.assertIn(b"Code Understanding", shown_list.data)
         self.assertIn(b"Updated after bonus Q&amp;A.", shown_list.data)
 
-        # Student Two cannot view Student One's result detail
         self._login("st2@study.iitm.ac.in")
         other_student = self.client.get(f"/student/results/{ev_id}", follow_redirects=True)
         self.assertIn(b"Result not found or access denied", other_student.data)
-
 
 if __name__ == "__main__":
     unittest.main()

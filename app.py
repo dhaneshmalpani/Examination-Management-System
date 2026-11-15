@@ -29,6 +29,7 @@ os.makedirs(os.path.join(app.root_path, "instance"), exist_ok=True)
 db.init_app(app)
 
 
+# Helpers
 def get_current_user():
     if "user_id" not in session:
         return None
@@ -83,6 +84,7 @@ def cancellation_allowed(booking):
 
 
 
+# Auth routes
 @app.route("/")
 def index():
     if "user_id" in session:
@@ -220,6 +222,7 @@ def profile():
 
 
 
+# Admin routes
 @app.route("/admin/dashboard")
 def admin_dashboard():
     user = get_current_user()
@@ -963,6 +966,7 @@ def admin_audit_logs():
                            selected_action=action_filter, q=q)
 
 
+# Examiner routes
 @app.route("/examiner/dashboard")
 def examiner_dashboard():
     user = get_current_user()
@@ -1275,6 +1279,7 @@ def examiner_evaluate_booking(booking_id):
 
 
 
+# Student routes
 @app.route("/student/dashboard")
 def student_dashboard():
     if "user_id" not in session or session.get("role") != "student":
@@ -1565,6 +1570,7 @@ def student_book_slot(slot_id):
 
 
 
+# Database setup
 with app.app_context():
     db.create_all()
 
